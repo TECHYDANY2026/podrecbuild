@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PodRec</title>
+<style>
+  :root{--bg:#e9edf2;--card:#f6f8fb;--panel:#fff;--line:#d9dee6;--text:#1f2630;--mut:#6b7686;--gold:#f2b32c;--red:#e5393f;--ink:#3a4452}
+  *{box-sizing:border-box} html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font:13px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} i{display:inline-flex;font-style:normal}
+  button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
+  button:hover{border-color:#aab4c2} button:disabled{opacity:.38;cursor:default}
+  select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header b{flex:1} header label{display:flex;gap:6px;align-items:center;color:var(--mut)} header button{padding:6px 12px;border-radius:8px}
+  main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px}
+
+  /* ---- the card (matches the design) ---- */
+  .card{position:relative;flex:none;height:240px;display:grid;grid-template-columns:150px 1.1fr .9fr 1fr 40px;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px #1f263014}
+  .toggles{display:flex;flex-direction:column;gap:6px}
+  .trow{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:21px;color:var(--ink)}
+  .trow.on{border-color:#8f9bad;box-shadow:inset 0 0 0 1px #8f9bad}
+  .sw{position:relative;width:40px;height:22px;flex:none} .sw input{display:none}
+  .sw span{position:absolute;inset:0;border-radius:11px;background:#d3d9e2;transition:.15s;cursor:pointer}
+  .sw span::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:.15s}
+  .sw input:checked+span{background:var(--ink)} .sw input:checked+span::after{left:20px}
+  .sel{display:grid;grid-template-rows:1fr 56px;gap:8px;min-height:0}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .selTop{display:flex;gap:6px;padding:6px;min-height:0}
+  .big{flex:1;border:0;background:none;flex-direction:column;gap:8px;font-size:11px;font-weight:700;letter-spacing:.05em;text-align:center}
+  .big i{font-size:46px;color:#5a6575} .big .yellow{color:var(--gold);font-size:62px}
+  .shapes{display:flex;flex-direction:column;gap:5px;justify-content:center;background:#eef1f5;border-radius:10px;padding:5px}
+  .shapes button{width:24px;height:24px;border-radius:8px;font-size:14px;border-color:transparent;background:transparent}
+  .shapes button.on{background:#fff;border-color:var(--ink)}
+  .selBtn{font-size:11px;font-weight:700;letter-spacing:.05em;gap:8px} .selBtn i{font-size:24px;color:#5a6575}
+  .selBtn.on,.big.on{outline:2px solid var(--gold);outline-offset:-2px;border-radius:12px}
+  .shot,.cap{display:grid;grid-template-rows:1fr 44px;overflow:hidden;min-height:0}
+  .shot>#eye,.cap .ctl{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+  #eye{font-size:20px;color:#5a6575;background-size:cover;background-position:center}
+  #eye.thumb i{display:none} #eye.thumb{border-top:1px solid var(--line)}
+  .recDot{width:74px;height:74px;border-radius:50%;background:var(--red);border:6px solid #fff;box-shadow:0 0 0 4px var(--red)}
+  body.recording .recDot{animation:pulse 1.1s infinite} @keyframes pulse{50%{transform:scale(.88)}}
+  .ctl{display:grid;grid-template-columns:repeat(3,1fr)} .ctl button{border:0;border-radius:0;background:transparent;font-size:20px;height:100%}
+  .ctl button+button{border-left:1px solid var(--line)} #stop{color:var(--red)}
+  .side{display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+  .side button{width:38px;height:38px;font-size:20px;border-radius:50%;position:relative}
+  #tbadge{position:absolute;right:-4px;bottom:-4px;font-size:10px;font-weight:700;background:var(--ink);color:#fff;border-radius:8px;padding:0 4px}
+  #tbadge:empty{display:none}
+  #count{position:absolute;inset:0;border-radius:18px;background:#fffffff2;display:none;align-items:center;justify-content:center;font-size:92px;font-weight:700;color:var(--red);z-index:5}
+  #picker{position:absolute;inset:0;border-radius:18px;background:var(--card);display:none;flex-direction:column;gap:8px;padding:12px;z-index:7}
+  .phead{display:flex;justify-content:space-between;align-items:center} .phead button{padding:6px 14px;border-radius:8px}
+  #pGrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
+  .tile{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:6px;gap:3px;text-align:left;font-size:11px;border-radius:10px}
+  .tile img{width:100%;height:72px;object-fit:cover;object-position:top left;background:#e3e7ed;border-radius:6px}
+  .tile .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600} .tile .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #settings{position:absolute;inset:0;border-radius:18px;background:var(--card);padding:18px 22px;display:none;z-index:6;flex-direction:column;gap:12px}
+  #settings h3{margin:0 0 4px} #settings .srow{display:flex;align-items:center;justify-content:space-between;max-width:420px}
+  #settings #done{align-self:flex-start;padding:8px 18px;border-radius:10px;background:var(--ink);color:#fff;border:0;margin-top:auto}
+
+  /* ---- player area (full window) ---- */
+  #stage{flex:1;min-height:0;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  #stage img,#stage video.play{max-width:100%;max-height:100%} #empty{color:#8a94a3;text-align:center;padding:0 16px}
+  .foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .foot button{padding:8px 14px} .hint{color:var(--mut);font-size:12px}
+  #cam{position:fixed;left:24px;bottom:64px;width:110px;height:110px;object-fit:cover;transform:scaleX(-1);border:3px solid var(--gold);display:none;z-index:2}
+  #cam.circle{border-radius:50%} #cam.square{border-radius:0} #cam.rounded{border-radius:22%}
+
+  /* ---- compact quick-capture bar ---- */
+  body.bar header,body.bar #stage,body.bar .foot{display:none} body.bar main{padding:8px} body.bar .card{height:100%} body.bar #cam{left:-10000px}
+  body.recording .sel,body.recording .shot,body.recording .side #timerBtn{opacity:.45;pointer-events:none}
+  .na{opacity:.35;pointer-events:none}
+  @media (max-width:700px){
+    .card{grid-template-columns:1fr 1fr;height:auto} .toggles{grid-column:1/-1} .sel{grid-column:1/-1;grid-template-rows:110px 52px}
+    .shot,.cap{min-height:190px} .side{grid-column:1/-1;flex-direction:row;justify-content:space-around} .trow{min-height:46px}
+  }
+</style></head>
+<body>
+<header><b>● PodRec</b><span class="hint" id="keyHint">Shift+Ctrl+X opens the quick-capture bar</span>
+  <span id="desk" style="display:flex;gap:8px;align-items:center"><label><input type="checkbox" id="pin"> Keep on top</label><button id="hide">Hide</button><button id="quit">Quit</button></span></header>
+<main>
+  <section class="card" id="card" data-tauri-drag-region>
+    <div class="toggles" data-tauri-drag-region>
+      <div class="trow" id="rMic"><i data-i="mic"></i><label class="sw" title="Microphone"><input type="checkbox" id="swMic"><span></span></label></div>
+      <div class="trow" id="rCam"><i data-i="cam"></i><label class="sw" title="Camera"><input type="checkbox" id="swCam"><span></span></label></div>
+      <div class="trow" id="rTaps"><i data-i="taps"></i><label class="sw" title="Show clicks in the recording"><input type="checkbox" id="swTaps"><span></span></label></div>
+      <div class="trow" id="rSys"><i data-i="speaker"></i><label class="sw" title="Record system audio (this one uses the system screen picker)"><input type="checkbox" id="swSys"><span></span></label></div>
+    </div>
+    <div class="sel" data-tauri-drag-region>
+      <div class="panel selTop">
+        <button class="big" id="tWindow" title="Capture one window (or part of it)"><i data-i="window"></i>SELECT WINDOW</button>
+        <div class="shapes" title="Webcam shape">
+          <button data-shape="circle"><i data-i="sCircle"></i></button><button data-shape="square"><i data-i="sSquare"></i></button><button data-shape="rounded"><i data-i="sRound"></i></button>
+        </div>
+      </div>
+      <button class="panel selBtn" id="tRegion" title="Drag a box over the part you want"><i data-i="region"></i>SELECT REGION</button>
+    </div>
+    <div class="panel shot">
+      <button class="big" id="shot"><i class="yellow" data-i="camera"></i>SCREENSHOT</button>
+      <button id="eye" title="Preview the last capture" disabled><i data-i="eye"></i></button>
+    </div>
+    <div class="panel cap">
+      <button class="big" id="rec"><span class="recDot"></span><span id="recLbl">CAPTURE SCREEN</span></button>
+      <div class="ctl"><button id="pause" title="Pause" disabled><i data-i="pause"></i></button><button id="resume" title="Resume" disabled><i data-i="play"></i></button><button id="stop" title="Stop" disabled><i data-i="stop"></i></button></div>
+    </div>
+    <div class="side" data-tauri-drag-region>
+      <button id="bClose" title="Hide (Esc)"><i data-i="close"></i></button>
+      <button id="gear" title="Settings"><i data-i="gear"></i></button>
+      <button id="timerBtn" title="Countdown before capturing"><i data-i="timer"></i><b id="tbadge"></b></button>
+    </div>
+    <div id="picker"><div class="phead"><b>Choose a window to capture</b><button id="pCancel">Cancel</button></div><div id="pGrid"></div></div>
+    <div id="count"></div>
+    <div id="settings">
+      <h3>Settings</h3>
+      <div class="srow"><span>Video format</span><select id="fmt"><option value="mp4">MP4</option><option value="webm">WebM</option></select></div>
+      <div class="srow"><span>Open the player window after a capture</span><label class="sw"><input type="checkbox" id="swPrev"><span></span></label></div>
+      <div class="srow"><span>Countdown before capture</span><select id="tsel"><option value="0">Off</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
+      <span class="hint">System audio needs the system screen picker (it can't be captured natively yet).</span>
+      <button id="done">Done</button>
+    </div>
+  </section>
+  <div id="stage"><span id="empty">Press Shift+Ctrl+X anywhere to take a screenshot or start recording.</span></div>
+  <video id="cam" autoplay muted playsinline></video>
+  <div class="foot"><button id="dl" disabled>⬇ Download</button><button id="copy" disabled>Copy image</button><span class="hint" id="status"></span></div>
+</main>
+<script src="renderer.js"></script>
+</body></html>
